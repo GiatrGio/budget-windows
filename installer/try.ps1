@@ -37,6 +37,11 @@ Expect (@($first).Count -eq 1) "one copy runs"
 Expect ($first.MainWindowTitle -eq "Budget") "its window is open"
 Expect (-not (Test-Path "$data\last-error.txt")) "nothing went wrong on the way"
 Capture "installed-first-start"
+Add-Type -Namespace Native -Name Window -MemberDefinition '[DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr window, int how);'
+[Native.Window]::ShowWindow($first.MainWindowHandle, 3) | Out-Null
+Start-Sleep 2
+Capture "installed-maximized"
+[Native.Window]::ShowWindow($first.MainWindowHandle, 9) | Out-Null
 
 # What the browser does after the bank: opens the address.
 Start-Process "budgetapp://auth?code=test&state=nobody"

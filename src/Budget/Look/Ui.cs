@@ -162,7 +162,7 @@ internal static class Ui
     {
         var ink = filled ? Theme.Surface : tint;
         var row = Row(5 * scale, symbol is null ? null : new Icon(symbol, 10 * scale, ink), Label(text, 12 * scale, ink, FontWeights.SemiBold).Grow());
-        return Capsule(row, filled ? tint : Colors.Transparent, 11 * scale, 5 * scale, filled ? tint : tint.Fade(.45)).Align(HorizontalAlignment.Left, VerticalAlignment.Center);
+        return Capsule(row, filled ? tint : Colors.Transparent, 11 * scale, 5 * scale, filled ? tint : Theme.Line).Align(HorizontalAlignment.Left, VerticalAlignment.Center);
     }
 
     /// <summary>A small figure with a caption, in a recessed tile.</summary>
@@ -222,11 +222,11 @@ internal static class Ui
         return button;
     }
 
-    private static Button CapsuleButton(string? text, string? symbol, Color ink, Color fill, Color hover, Color? border, double padX, double padY, FontWeight weight, Action action)
+    private static Button CapsuleButton(string? text, string? symbol, Color ink, Color fill, Color hover, Color? border, double padX, double padY, FontWeight weight, Action action, string? trailing = null)
     {
         var content = Row(7,
             symbol is null ? null : new Icon(symbol, 11, ink),
-            text is null ? null : Label(text, 13, ink, weight)).Align(HorizontalAlignment.Center);
+            text is null ? null : Label(text, 13, ink, weight), trailing is null ? null : new Icon(trailing, 9, ink)).Align(HorizontalAlignment.Center);
         var capsule = Capsule(content, fill, padX, padY, border);
         var button = Tap(capsule, action, text);
         button.MouseEnter += (_, _) => capsule.Background = hover.Brush();
@@ -241,9 +241,9 @@ internal static class Ui
         return button;
     }
 
-    public static Button Quiet(string? text, Action action, Color? tint = null, string? symbol = null, bool enabled = true)
+    public static Button Quiet(string? text, Action action, Color? tint = null, string? symbol = null, bool enabled = true, string? trailing = null)
     {
-        var button = CapsuleButton(text, symbol, tint ?? Theme.Ink, Colors.Transparent, Theme.Sunken, Theme.Line, text is null ? 11 : 15, 7, FontWeights.SemiBold, action);
+        var button = CapsuleButton(text, symbol, tint ?? Theme.Ink, Colors.Transparent, Theme.Sunken, Theme.Line, text is null ? 11 : 15, 7, FontWeights.SemiBold, action, trailing);
         button.IsEnabled = enabled;
         return button;
     }

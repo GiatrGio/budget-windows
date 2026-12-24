@@ -60,7 +60,7 @@ internal static class Program
             {
                 await Until(() => Model.Status == AppStatus.Ready, "the database opens");
                 if (act == "dark") Theme.Set(app, true);
-                await (act == "first" ? FirstStart(data) : act == "dark" ? Pages() : Everything());
+                await (act == "first" ? FirstStart(data) : act == "dark" ? Dark() : Everything());
                 Expect(Icon.Missing.Count == 0, $"every icon exists; missing: {string.Join(", ", Icon.Missing)}");
                 var stored = Model.Categories.Select(c => c.SymbolName).Where(s => !Icon.Exists(s)).ToList();
                 Expect(stored.Count == 0, $"every stored icon exists; missing: {string.Join(", ", stored)}");
@@ -128,9 +128,64 @@ internal static class Program
         foreach (var section in Enum.GetValues<Section>()) await Page(section, section.ToString(), 500, scroll: true);
     }
 
+    private static async Task Dark()
+    {
+        await Pages();
+        await Sheet("dark-entry", () => new TransactionEditor(null), () => Dropped("Category: Uncategorised", "dark-categories"));
+        await Sheet("dark-plan", () => new MortgagePlanSheet(Model.Mortgages[0]), scroll: true);
+    }
+
+    /// <summary>Each page's other tabs, and the menus.</summary>
+    private static async Task Corners()
+    {
+        async Task Tab(Section section, string button)
+        {
+            try
+            {
+                Window.Show(section);
+                await Settle(300);
+                await Press(button);
+                await Settle(400);
+                await Shot($"{section}-{button}", scroll: true);
+            }
+            catch (Exception e) { Fail($"{section} {button}: {e}"); }
+        }
+        await Tab(Section.Insights, "Trends");
+        await Tab(Section.Mortgage, "Repayments");
+        await Tab(Section.Mortgage, "Schedule");
+        await Tab(Section.Savings, "By account");
+        await Tab(Section.Overview, "By account");
+        await Tab(Section.Budgets, "Income");
+        await Tab(Section.Activity, "Needs a category");
+        Window.Show(Section.Activity);
+        await Settle(300);
+        await Dropped("More", "entry-menu");
+        await Dropped("Budget: Personal", "budget-menu");
+    }
+
+    /// <summary>Opens a menu. It is a window of its own to WPF, so it gets a picture of its own.</summary>
+    private static async Task Dropped(string button, string name)
+    {
+        try
+        {
+            await Press(button);
+            await Settle(300);
+            var open = PresentationSource.CurrentSources.OfType<System.Windows.Interop.HwndSource>()
+                .Where(s => s.RootVisual is FrameworkElement { IsVisible: true, ActualWidth: > 0 } and not MainWindow).Select(s => (FrameworkElement)s.RootVisual).ToList();
+            Expect(open.Count > 0, $"{name} opens");
+            _number++;
+            foreach (var menu in open) Draw($"{_number:00}-{name}", menu);
+            foreach (var menu in open.Select(m => m.Parent as System.Windows.Controls.Primitives.Popup ?? LogicalTreeHelper.GetParent(m) as System.Windows.Controls.Primitives.Popup)) if (menu is not null) menu.IsOpen = false;
+            foreach (var menu in open.SelectMany(Below).OfType<ContextMenu>()) menu.IsOpen = false;
+            await Settle();
+        }
+        catch (Exception e) { Fail($"{name}: {e}"); }
+    }
+
     private static async Task Everything()
     {
         await Pages();
+        await Corners();
         Transaction Entry(string name) => Model.Transactions.First(t => t.CounterpartyName == name);
 
         Window.Show(Section.Activity);
@@ -288,10 +343,10 @@ internal static class Program
         await Settle(60);
     }
 
-    private static void Draw(string name)
+    private static void Draw(string name, FrameworkElement? what = null)
     {
         const double scale = 1.25;
-        var content = (FrameworkElement)Window.Content;
+        var content = what ?? (FrameworkElement)Window.Content;
         var bounds = new Rect(0, 0, content.ActualWidth, content.ActualHeight);
         var picture = new RenderTargetBitmap((int)(bounds.Width * scale), (int)(bounds.Height * scale), 96 * scale, 96 * scale, PixelFormats.Pbgra32);
         var ground = new DrawingVisual();

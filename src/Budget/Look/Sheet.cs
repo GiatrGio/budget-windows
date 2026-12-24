@@ -163,7 +163,7 @@ internal sealed class SheetStack : Grid
         for (var i = 0; i < VisualTreeHelper.GetChildrenCount(root); i++)
         {
             var child = VisualTreeHelper.GetChild(root, i);
-            if (child is TextBox { IsVisible: true } box) return box;
+            if (child is TextBox { IsVisible: true, IsReadOnly: false } box) return box;
             if (FirstField(child) is { } found) return found;
         }
         return null;

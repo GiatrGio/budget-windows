@@ -154,6 +154,8 @@ public readonly partial record struct Money
             if (format.CurrencyPositivePattern == 1) symbol = "\u00A0" + symbol;
         }
         format.CurrencySymbol = symbol;
+        // Accounting brackets, which some regions use, become the plain minus of the rest of the app.
+        format.CurrencyNegativePattern = format.CurrencyNegativePattern switch { 0 => 1, 4 => 5, 14 => 9, 15 => 8, var other => other };
         return format;
     }
 

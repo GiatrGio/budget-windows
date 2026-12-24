@@ -179,7 +179,7 @@ internal sealed class OverviewPage : Page
         var (mortgage, now) = (snapshot.Mortgage, snapshot.Position);
         var relief = snapshot.ActiveMonth is { } month ? MortgageMath.Round(month.TaxRelief) : 0;
         return Ui.Card(Ui.Column(14,
-            Ui.Row(8, Ui.Section("Mortgage").Grow(), Ui.Quiet("View mortgage", () => App.Window.Show(Section.Mortgage), Theme.InkMuted)),
+            Ui.Row(8, Ui.Section("Mortgage").Grow(), Ui.Quiet("View mortgage", () => App.Window.Show(Section.Mortgage), Theme.InkMuted, trailing: "chevron.right")),
             Ui.Row(10, Ui.Display(snapshot.Money(now.Balance), 34), Ui.Muted("still owed", 12).Bottom().Pad(0, 0, 0, 8).Grow(),
                 Ui.Chip($"{MortgageFormat.Percent(now.Progress)} paid off", Theme.Positive, "checkmark", now.Progress > 0)),
             snapshot.Projection.Months.Count == 0

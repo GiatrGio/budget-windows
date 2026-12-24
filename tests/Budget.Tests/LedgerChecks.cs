@@ -1,3 +1,4 @@
+using System.Globalization;
 using Budget.Models;
 using Budget.Persistence;
 using static Budget.Tests.Harness;
@@ -48,6 +49,9 @@ internal static class LedgerChecks
             Equal(Compact(40), "€ 1", "a few cents still show as spending");
             Equal(Compact(0), "€ 0", "nothing is zero");
             Equal(Euro(-1250).Formatted(English), "-€12.50", "English currency format");
+            var brackets = (CultureInfo)English.Clone();
+            brackets.NumberFormat.CurrencyNegativePattern = 0;
+            Equal(Euro(-1250).Formatted(brackets), "-€12.50", "no accounting brackets, whatever the region says");
         });
 
         await Section("Store", () =>

@@ -21,6 +21,7 @@ internal sealed class Icon : FrameworkElement
         ["bitcoinsign.circle.fill"] = (true, "M 8 6 H 10.8 A 2 2 0 0 1 10.8 10 H 8 M 10.8 10 H 11.2 A 2 2 0 0 1 11.2 14 H 8 V 6 M 9 4.5 V 6 M 11 4.5 V 6 M 9 14 V 15.5 M 11 14 V 15.5"),
         ["parkingsign.circle.fill"] = (true, "M 8.2 14.4 V 5.8 H 10.8 A 2.6 2.6 0 0 1 10.8 11 H 8.2"),
         ["percent"] = (false, "M 5 15 L 15 5 M 6.4 4.2 A 2.2 2.2 0 1 0 6.41 4.2 M 13.6 11.4 A 2.2 2.2 0 1 0 13.61 11.4"),
+        ["chart.xyaxis.line"] = (false, "M 2.8 3 V 16.8 H 17.4 M 6 12.8 L 9 8.6 L 12 11.2 L 16.6 5.4"),
         ["circle"] = (false, "M 10 2.8 A 7.2 7.2 0 1 0 10.01 2.8"),
         ["exclamationmark"] = (false, "M 10 3.5 V 11.5 M 10 15.6 V 15.7")
     };
