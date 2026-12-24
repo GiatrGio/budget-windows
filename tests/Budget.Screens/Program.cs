@@ -118,24 +118,14 @@ internal static class Program
         Expect(Window.TopSheet is null, "the guide closes");
         Expect(AppSettings.Load(Path.Combine(data, "settings.json")).SetupGuideDone, "and does not come back by itself");
         await Shot("overview-after-setup");
-        foreach (var section in Enum.GetValues<Section>().Where(s => s != Section.Overview))
-        {
-            Window.Show(section);
-            await Settle();
-            await Shot($"nearly-empty-{section}");
-        }
+        foreach (var section in Enum.GetValues<Section>().Where(s => s != Section.Overview)) await Page(section, $"nearly-empty-{section}", 250, scroll: false);
     }
 
     // Everything, on a year of entries
 
     private static async Task Pages()
     {
-        foreach (var section in Enum.GetValues<Section>())
-        {
-            Window.Show(section);
-            await Settle(500);
-            await Shot(section.ToString(), scroll: true);
-        }
+        foreach (var section in Enum.GetValues<Section>()) await Page(section, section.ToString(), 500, scroll: true);
     }
 
     private static async Task Everything()
@@ -145,30 +135,30 @@ internal static class Program
 
         Window.Show(Section.Activity);
         await Settle();
-        await Sheet("new-entry", new TransactionEditor(null), async () =>
+        await Sheet("new-entry", () => new TransactionEditor(null), async () =>
         {
             await Type("0,00|0.00", "12.50"); await Type("", "Corner shop", second: true);
             await Shot("new-entry-filled");
         });
-        await Sheet("edit-entry", new TransactionEditor(Entry("Coolblue")));
-        await Sheet("combine", new CombineSheet(Entry("Coolblue")));
+        await Sheet("edit-entry", () => new TransactionEditor(Entry("Coolblue")));
+        await Sheet("combine", () => new CombineSheet(Entry("Coolblue")));
         var source = Entry("Lidl");
-        if (await Model.SimilarTo(source with { }, Model.Categories.First(c => c.Name == "Shopping").Id) is { } proposal) await Sheet("similar", new SimilarSheet(proposal));
+        if (await Model.SimilarTo(source with { }, Model.Categories.First(c => c.Name == "Shopping").Id) is { } proposal) await Sheet("similar", () => new SimilarSheet(proposal));
         else Fail("nothing similar was proposed");
-        await Sheet("new-category", new CategoryEditor(null, CategoryKind.Expense), scroll: true);
-        await Sheet("edit-category", new CategoryEditor(Model.Categories[0], CategoryKind.Expense), scroll: true);
-        await Sheet("new-budget", new LedgerEditor(null), scroll: true);
-        await Sheet("connect-bank", new ConnectBankSheet());
+        await Sheet("new-category", () => new CategoryEditor(null, CategoryKind.Expense), scroll: true);
+        await Sheet("edit-category", () => new CategoryEditor(Model.Categories[0], CategoryKind.Expense), scroll: true);
+        await Sheet("new-budget", () => new LedgerEditor(null), scroll: true);
+        await Sheet("connect-bank", () => new ConnectBankSheet());
         var (savings, stocks) = (Model.HoldingsOf(HoldingKind.Savings)[0], Model.HoldingsOf(HoldingKind.Stocks)[0]);
-        await Sheet("new-savings", new HoldingEditor(null, HoldingKind.Savings), scroll: true);
-        await Sheet("edit-stocks", new HoldingEditor(stocks, HoldingKind.Stocks), scroll: true);
-        await Sheet("new-holding-entry", new HoldingEntryEditor(null, savings));
-        await Sheet("edit-holding-entry", new HoldingEntryEditor(Model.EntriesOf(stocks)[^1], stocks));
+        await Sheet("new-savings", () => new HoldingEditor(null, HoldingKind.Savings), scroll: true);
+        await Sheet("edit-stocks", () => new HoldingEditor(stocks, HoldingKind.Stocks), scroll: true);
+        await Sheet("new-holding-entry", () => new HoldingEntryEditor(null, savings));
+        await Sheet("edit-holding-entry", () => new HoldingEntryEditor(Model.EntriesOf(stocks)[^1], stocks));
         var home = Model.Mortgages[0];
-        await Sheet("mortgage-plan", new MortgagePlanSheet(home), scroll: true);
-        await Sheet("new-mortgage", new MortgagePlanSheet(null), scroll: true);
-        await Sheet("repayment", new RepaymentSheet(null, home));
-        await Sheet("planned-extra", new PlannedExtraSheet(null, home));
+        await Sheet("mortgage-plan", () => new MortgagePlanSheet(home), scroll: true);
+        await Sheet("new-mortgage", () => new MortgagePlanSheet(null), scroll: true);
+        await Sheet("repayment", () => new RepaymentSheet(null, home));
+        await Sheet("planned-extra", () => new PlannedExtraSheet(null, home));
 
         // An entry typed in and saved with the button people press.
         var before = Model.Transactions.Count;
@@ -183,12 +173,7 @@ internal static class Program
 
         // The other budget is empty: every page's first impression.
         await Model.SwitchLedger(Model.Ledgers[1]);
-        foreach (var section in Enum.GetValues<Section>())
-        {
-            Window.Show(section);
-            await Settle();
-            await Shot($"empty-{section}");
-        }
+        foreach (var section in Enum.GetValues<Section>()) await Page(section, $"empty-{section}", 250, scroll: false);
         await Model.SwitchLedger(Model.Ledgers[0]);
 
         Model.ErrorMessage = "Could not reach the bank API: the connection was closed.";
@@ -198,30 +183,43 @@ internal static class Program
         Model.ErrorMessage = null;
 
         (Window.MinWidth, Window.MinHeight, Window.Width, Window.Height) = (900, 520, 1000, 660);
-        foreach (var section in Enum.GetValues<Section>())
-        {
-            Window.Show(section);
-            await Settle(300);
-            await Shot($"smallest-{section}");
-        }
+        foreach (var section in Enum.GetValues<Section>()) await Page(section, $"smallest-{section}", 300, scroll: false);
         // A 1366 by 768 laptop at 150%.
         (Window.Width, Window.Height) = (910, 520);
         Window.Show(Section.Overview);
         await Settle(300);
         await Shot("tiny-overview");
-        await Sheet("tiny-guide", new SetupGuide(2));
-        await Sheet("tiny-entry", new TransactionEditor(null));
+        await Sheet("tiny-guide", () => new SetupGuide(2));
+        await Sheet("tiny-entry", () => new TransactionEditor(null));
     }
 
-    private static async Task Sheet(string name, Sheet sheet, Func<Task>? then = null, bool scroll = false)
+    // One that fails does not keep the rest from being looked at.
+
+    private static async Task Page(Section section, string name, int wait, bool scroll)
     {
-        Ui.Run(Window.Present(sheet));
-        await Settle(500);
-        await Shot(name, scroll);
-        if (then is not null) await then();
-        sheet.Close();
-        await Settle(80);
-        Expect(Window.TopSheet is null, $"{name} closes");
+        try
+        {
+            Window.Show(section);
+            await Settle(wait);
+            await Shot(name, scroll);
+        }
+        catch (Exception e) { Fail($"{name}: {e}"); }
+    }
+
+    private static async Task Sheet(string name, Func<Sheet> make, Func<Task>? then = null, bool scroll = false)
+    {
+        try
+        {
+            var sheet = make();
+            Ui.Run(Window.Present(sheet));
+            await Settle(500);
+            await Shot(name, scroll);
+            if (then is not null) await then();
+            sheet.Close();
+            await Settle(80);
+            Expect(Window.TopSheet is null, $"{name} closes");
+        }
+        catch (Exception e) { Fail($"{name}: {e}"); }
     }
 
     // Hands and eyes

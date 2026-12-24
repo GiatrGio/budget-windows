@@ -251,7 +251,7 @@ internal sealed class TransactionList : Grid
 {
     private abstract record Item;
     private sealed record DayHeader(DateTime Day, Money Total) : Item;
-    private sealed record Entry(Transaction Transaction, bool IsFirst, bool IsLast, bool IsExpanded, int Version) : Item;
+    private sealed record Entry(TransactionList List, Transaction Transaction, bool IsFirst, bool IsLast, bool IsExpanded, int Version) : Item;
 
     private readonly ActivityPage _page;
     private readonly ListBox _box;
@@ -265,7 +265,6 @@ internal sealed class TransactionList : Grid
     {
         _page = page;
         var template = new DataTemplate { VisualTree = new FrameworkElementFactory(typeof(RowHost)) };
-        template.VisualTree.SetValue(TagProperty, this);
         // Bare containers: the rows bring their own looks, and there is no selection to show.
         var container = new Style(typeof(ListBoxItem));
         container.Setters.Add(new Setter(Control.TemplateProperty, new ControlTemplate(typeof(ListBoxItem)) { VisualTree = new FrameworkElementFactory(typeof(ContentPresenter)) }));
@@ -296,7 +295,7 @@ internal sealed class TransactionList : Grid
             // Biggest outlay first; combined entries count at their net amount.
             var rows = day.Select(t => (Transaction: t, Net: model.NetAmount(t))).OrderBy(r => r.Net.MinorUnits).ToList();
             items.Add(new DayHeader(day.Key, new Money(rows.Sum(r => r.Net.MinorUnits), rows[0].Net.Currency)));
-            items.AddRange(rows.Select((r, i) => new Entry(r.Transaction, i == 0, i == rows.Count - 1, expanded.Contains(r.Transaction.Id), _version)));
+            items.AddRange(rows.Select((r, i) => new Entry(this, r.Transaction, i == 0, i == rows.Count - 1, expanded.Contains(r.Transaction.Id), _version)));
         }
         _items = items;
         var offset = _scroller?.VerticalOffset ?? 0;
@@ -390,11 +389,11 @@ internal sealed class TransactionList : Grid
     /// <summary>Builds its row when it is given one, which with recycling is every time it scrolls into view.</summary>
     private sealed class RowHost : Decorator
     {
-        public RowHost() => DataContextChanged += (_, e) => Child = Tag is TransactionList list ? e.NewValue switch
+        public RowHost() => DataContextChanged += (_, e) => Child = e.NewValue switch
         {
             DayHeader header => Header(header, false),
-            Entry entry => list.Slice(entry),
+            Entry entry => entry.List.Slice(entry),
             _ => null
-        } : null;
+        };
     }
 }
