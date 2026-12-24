@@ -92,6 +92,12 @@ internal static class Program
         await Shot("guide-account");
         await Press("Continue");
         await Shot("guide-register", scroll: true);
+        guide.Close();
+        await Settle();
+        guide = new SetupGuide();
+        Ui.Run(Window.Present(guide));
+        await Settle();
+        Button("Open API applications");
         await Press("Continue");
         await Shot("guide-key");
         Expect(!Button("Continue").IsEnabled, "no going on without a key");

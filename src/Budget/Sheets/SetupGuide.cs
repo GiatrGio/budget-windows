@@ -37,9 +37,10 @@ internal sealed class SetupGuide : Sheet
     private bool CanContinue => _step != 3 || HasKey;
     protected override Action? DefaultAction => CanContinue ? Next : null;
 
-    public SetupGuide(int step = 0)
+    /// <param name="step">Where to open; by default where it was left, or at the end once a bank is connected.</param>
+    public SetupGuide(int? step = null)
     {
-        _step = step;
+        _step = step ?? (HasBank ? Steps.Length - 1 : Math.Clamp(Model.Settings.SetupGuideStep, 0, HasKey ? Steps.Length - 1 : 3));
         (SheetWidth, SheetHeight) = (640, 720);
         _id.Edited += Update;
         _scroller = Ui.Scroll(Part(Body).Pad(Theme.Space.Page, 4, Theme.Space.Page, Theme.Space.Page));
@@ -64,6 +65,8 @@ internal sealed class SetupGuide : Sheet
     private void Go(int step)
     {
         _step = step;
+        Model.Settings.SetupGuideStep = step;
+        Model.Settings.Save();
         _problem = null;
         _scroller.ScrollToTop();
         Update();
