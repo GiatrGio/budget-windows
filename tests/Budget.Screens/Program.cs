@@ -80,6 +80,11 @@ internal static class Program
 
     private static async Task FirstStart(string data)
     {
+        var file = Path.Combine(data, "credentials.dat");
+        new Services.ProtectedSecrets(file).Set(Banking.Secret.PrivateKeyPem, "a key nobody may read");
+        Expect(new Services.ProtectedSecrets(file).Get(Banking.Secret.PrivateKeyPem) == "a key nobody may read", "the key comes back from Windows' protected storage");
+        Expect(!System.Text.Encoding.UTF8.GetString(File.ReadAllBytes(file)).Contains("nobody"), "and is not readable in the file");
+
         await Until(() => Window.TopSheet is SetupGuide, "the setup guide opens by itself");
         var guide = (SetupGuide)Window.TopSheet!;
         await Shot("guide-welcome");

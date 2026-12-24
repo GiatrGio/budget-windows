@@ -304,7 +304,7 @@ internal static class Ui
             {
                 // As an element, so an underscore in a name is not read as an access key.
                 Header = Label(entry.Title, 13, entry.Tint ?? Theme.Ink, entry.Checked ? FontWeights.Bold : FontWeights.Normal),
-                Icon = (entry.Checked ? "checkmark" : entry.Symbol) is { } symbol ? new Icon(symbol, 12, entry.Checked ? Theme.Ink : entry.Tint ?? Theme.InkMuted) : null,
+                Icon = (entry.Checked ? "checkmark" : entry.Symbol) is { } symbol ? new Icon(symbol, 12, entry.Checked ? Theme.Ink : entry.Tint ?? Theme.InkMuted) { Margin = new Thickness(0, 2, 0, 0) } : null,
                 IsEnabled = entry.Enabled
             };
             item.Named(entry.Title);
