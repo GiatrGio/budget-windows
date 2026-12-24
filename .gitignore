@@ -1,0 +1,10 @@
+bin/
+obj/
+artifacts/
+dist/
+*.user
+.vs/
+.DS_Store
+# Never commit credentials or anyone's data
+*.pem
+*.sqlite*
