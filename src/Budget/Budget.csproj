@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <RootNamespace>Budget</RootNamespace>
+    <AssemblyName>Budget</AssemblyName>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>Assets/Budget.ico</ApplicationIcon>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <!-- The Fluent control theme is still marked as subject to change. -->
+    <NoWarn>$(NoWarn);WPF0001</NoWarn>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Budget.Core/Budget.Core.csproj" />
+    <EmbeddedResource Include="Assets/icons.txt" LogicalName="icons.txt" />
+    <Resource Include="Assets/Budget.ico" />
+  </ItemGroup>
+  <ItemGroup>
+    <Using Include="System.Net.Http" />
+    <Using Include="Budget.Look.Page" Alias="Page" />
+    <Using Include="System.Windows.Media.Color" Alias="Color" />
+  </ItemGroup>
+</Project>

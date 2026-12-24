@@ -1,6 +1,5 @@
 using System.Net;
 using System.Security.Cryptography;
-using System.Security.Cryptography.X509Certificates;
 using System.Text;
 using System.Text.Json;
 using Budget.Banking;
@@ -43,12 +42,9 @@ internal static class BankChecks
 
         await Section("Keys and tokens", () =>
         {
-            var pair = KeyMaker.Create(2048);
-            using var certificate = X509Certificate2.CreateFromPem(pair.CertificatePem);
-            using var publicKey = certificate.GetRSAPublicKey()!;
-            using var rsa = RSA.Create();
-            rsa.ImportFromPem(pair.PrivateKeyPem);
-            foreach (var (name, pem) in new[] { ("pkcs8", pair.PrivateKeyPem), ("pkcs1", rsa.ExportRSAPrivateKeyPem()), ("indented", pair.PrivateKeyPem.Replace("\n", "\r\n  ")) })
+            using var rsa = RSA.Create(2048);
+            var pkcs8 = rsa.ExportPkcs8PrivateKeyPem();
+            foreach (var (name, pem) in new[] { ("pkcs8", pkcs8), ("pkcs1", rsa.ExportRSAPrivateKeyPem()), ("indented", pkcs8.Replace("\n", "\r\n  ")) })
             {
                 var parts = Jwt.MakeToken("test-app-id", pem, now: DateTimeOffset.FromUnixTimeSeconds(1_700_000_000)).Split('.');
                 byte[] Decode(string part) => Convert.FromBase64String(part.Replace('-', '+').Replace('_', '/').PadRight((part.Length + 3) / 4 * 4, '='));
@@ -57,12 +53,18 @@ internal static class BankChecks
                 Equal(header.RootElement.GetProperty("kid").GetString(), "test-app-id", $"{name}: kid is the application id");
                 Equal(header.RootElement.GetProperty("alg").GetString(), "RS256", $"{name}: alg");
                 Equal(payload.RootElement.GetProperty("exp").GetInt64(), 1_700_003_600, $"{name}: expiry");
-                Check(publicKey.VerifyData(Encoding.ASCII.GetBytes($"{parts[0]}.{parts[1]}"), Decode(parts[2]), HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1),
-                    $"{name}: the uploaded certificate verifies the signature");
+                Check(rsa.VerifyData(Encoding.ASCII.GetBytes($"{parts[0]}.{parts[1]}"), Decode(parts[2]), HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1),
+                    $"{name}: the matching key verifies the signature");
             }
-            using var again = X509Certificate2.CreateFromPem(KeyMaker.CertificateFor(pair.PrivateKeyPem));
-            Check(again.GetPublicKey().SequenceEqual(certificate.GetPublicKey()), "a second certificate is for the same key");
             Refused(() => Jwt.MakeToken("x", "nonsense"), "a bad paste is refused");
+
+            const string id = "0f3c1a2b-1111-2222-3333-abcdefabcdef";
+            Equal(KeyFile.ApplicationIdIn($"{id}.pem"), id, "the ID is the downloaded file's name");
+            Equal(KeyFile.ApplicationIdIn($"{id.ToUpper()} (1).pem"), id, "…also of a second download");
+            Equal(KeyFile.ApplicationIdIn("key.pem"), null, "a renamed file has none");
+            Equal(KeyFile.ProblemWith(pkcs8), null, "a key file is accepted");
+            Check(KeyFile.ProblemWith(rsa.ExportSubjectPublicKeyInfoPem())?.Contains("public key") == true, "a public key is explained");
+            Check(KeyFile.ProblemWith("hello")?.Contains("not the key file") == true, "…and so is another file");
         });
 
         await Section("Balances", () =>
@@ -141,10 +143,7 @@ internal static class BankChecks
         Equal(model.Status, AppStatus.Ready, "opens on an empty folder");
         Check(!model.IsCredentialsConfigured, "starts without credentials");
 
-        var certificate = await model.CertificateForUpload();
-        Check(certificate.StartsWith("-----BEGIN CERTIFICATE-----"), "the app makes the certificate itself");
-        Check(!model.IsCredentialsConfigured, "a key alone is not enough");
-        Check(model.SaveCredentials("app-id", model.PrivateKeyPem!), "the application ID completes it");
+        using (var key = RSA.Create(2048)) Check(model.SaveCredentials("app-id", key.ExportPkcs8PrivateKeyPem()), "an application ID and its key are accepted");
         Check(model.IsCredentialsConfigured, "…and the app knows");
 
         var banks = await model.AvailableBanks("NL");

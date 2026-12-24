@@ -10,6 +10,8 @@ public sealed class AppSettings
     public Guid? CurrentLedgerId { get; set; }
     /// <summary>Set once the setup guide has been finished or put away, so it only opens itself the first time.</summary>
     public bool SetupGuideDone { get; set; }
+    /// <summary>Overview shows savings and stocks by account rather than over time.</summary>
+    public bool HoldingsByAccount { get; set; }
     public double? WindowLeft { get; set; }
     public double? WindowTop { get; set; }
     public double? WindowWidth { get; set; }

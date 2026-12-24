@@ -317,20 +317,6 @@ public sealed class AppModel(string dataFolder, ISecretStore secrets, Func<Uri, 
         }
     }
 
-    /// <summary>
-    /// The certificate to upload to Enable Banking. Makes the key it belongs to
-    /// the first time and keeps that key in protected storage; asked again, it
-    /// gives a certificate for the same key, so an earlier upload stays valid.
-    /// </summary>
-    public async Task<string> CertificateForUpload()
-    {
-        if (secrets.Get(Secret.PrivateKeyPem) is { } existing) return KeyMaker.CertificateFor(existing);
-        var pair = await Task.Run(() => KeyMaker.Create());
-        secrets.Set(Secret.PrivateKeyPem, pair.PrivateKeyPem);
-        RefreshCredentialStatus();
-        return pair.CertificatePem;
-    }
-
     public void ClearCredentials()
     {
         try

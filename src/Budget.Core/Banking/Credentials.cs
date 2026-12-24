@@ -1,7 +1,7 @@
 using System.Security.Cryptography;
-using System.Security.Cryptography.X509Certificates;
 using System.Text;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using Budget.Models;
 
 namespace Budget.Banking;
@@ -17,8 +17,8 @@ public interface ISecretStore
 
 /// <summary>
 /// Builds the RS256 bearer tokens the Enable Banking API expects. The token is
-/// signed locally with the RSA key whose certificate was uploaded to the
-/// Enable Banking control panel; the key never leaves this PC.
+/// signed locally with the RSA key that belongs to the application registered in
+/// the Enable Banking control panel; the key never leaves this PC.
 /// </summary>
 public static class Jwt
 {
@@ -68,32 +68,25 @@ public static class Jwt
 }
 
 /// <summary>
-/// Makes the key pair Enable Banking asks for, so nobody has to install
-/// openssl: a private key that stays in this PC's protected storage, and a
-/// self-signed certificate to upload.
+/// The file the Enable Banking control panel downloads when an application is
+/// registered: the private key, in a file named after the application's ID. So
+/// one file holds everything Budget needs.
 /// </summary>
-public static class KeyMaker
+public static partial class KeyFile
 {
-    public sealed record KeyPair(string PrivateKeyPem, string CertificatePem);
+    /// <summary>The ID in a name like "0f3c…-….pem", also when the browser added " (1)" to it. Null when the file was renamed.</summary>
+    public static string? ApplicationIdIn(string fileName) => IdPattern().Match(fileName) is { Success: true } match ? match.Value.ToLowerInvariant() : null;
 
-    public static KeyPair Create(int bits = 4096)
+    /// <summary>What is wrong with a chosen file, in words; null when it holds a key that can be used.</summary>
+    public static string? ProblemWith(string contents)
     {
-        using var rsa = RSA.Create(bits);
-        var request = new CertificateRequest("CN=Budget", rsa, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
-        return new KeyPair(rsa.ExportPkcs8PrivateKeyPem(), SelfSigned(request));
+        if (contents.Contains("BEGIN CERTIFICATE") || contents.Contains("BEGIN PUBLIC KEY"))
+            return "That is a certificate or a public key. Budget needs the private key: the .pem file your browser downloaded when you pressed Register.";
+        if (!contents.Contains("PRIVATE KEY")) return "That is not the key file. Look for a file with a long name ending in .pem, most likely in your Downloads folder.";
+        try { using var key = Jwt.LoadPrivateKey(contents); return null; }
+        catch (BudgetException e) { return e.Message; }
     }
 
-    /// <summary>The certificate that belongs to a key already held, for uploading it again.</summary>
-    public static string CertificateFor(string privateKeyPem)
-    {
-        using var rsa = Jwt.LoadPrivateKey(privateKeyPem);
-        return SelfSigned(new CertificateRequest("CN=Budget", rsa, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1));
-    }
-
-    private static string SelfSigned(CertificateRequest request)
-    {
-        // Backdated a day so a slow clock on either side cannot reject it.
-        using var certificate = request.CreateSelfSigned(DateTimeOffset.UtcNow.AddDays(-1), DateTimeOffset.UtcNow.AddYears(10));
-        return certificate.ExportCertificatePem() + "\n";
-    }
+    [GeneratedRegex("[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}")]
+    private static partial Regex IdPattern();
 }
