@@ -68,6 +68,8 @@ internal static class Program
             catch (Exception e) { Fail($"stopped: {e}"); await Shot("where-it-stopped"); }
             app.Shutdown();
         };
+        // The build machine has a small screen; the pictures are of the usual size.
+        (Window.Width, Window.Height) = (1180, 780);
         Window.Show();
         app.Run();
         Console.WriteLine($"{act}: {_number} pictures, {_failures} failures");
@@ -195,13 +197,20 @@ internal static class Program
         await Shot("banner");
         Model.ErrorMessage = null;
 
-        (Window.Width, Window.Height) = (Window.MinWidth, Window.MinHeight);
+        (Window.MinWidth, Window.MinHeight, Window.Width, Window.Height) = (900, 520, 1000, 660);
         foreach (var section in Enum.GetValues<Section>())
         {
             Window.Show(section);
             await Settle(300);
             await Shot($"smallest-{section}");
         }
+        // A 1366 by 768 laptop at 150%.
+        (Window.Width, Window.Height) = (910, 520);
+        Window.Show(Section.Overview);
+        await Settle(300);
+        await Shot("tiny-overview");
+        await Sheet("tiny-guide", new SetupGuide(2));
+        await Sheet("tiny-entry", new TransactionEditor(null));
     }
 
     private static async Task Sheet(string name, Sheet sheet, Func<Task>? then = null, bool scroll = false)

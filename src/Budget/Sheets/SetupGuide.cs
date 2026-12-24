@@ -120,7 +120,7 @@ internal sealed class SetupGuide : Sheet
             Ui.Card(Ui.Column(16,
                 Line("link", Theme.Cyan, "How it connects", "Banks only share data through licensed companies. Budget uses one called Enable Banking, which is free for your own personal accounts. You make your own free account there, so nobody else is in between."),
                 Line("lock.fill", Theme.Mint, "It can only look", "You log in on your bank's own page. Budget never sees your password, and it cannot move money."),
-                Line("desktopcomputer", Theme.Pink, "It stays on this PC", "Your transactions are kept on this PC and nowhere else. There is no Budget server."))),
+                Line("laptopcomputer", Theme.Pink, "It stays on this PC", "Your transactions are kept on this PC and nowhere else. There is no Budget server."))),
             Ui.Notice("No rush: you can look around first and add entries by hand. This guide stays in Settings, and picks up where you left off."));
     }
 

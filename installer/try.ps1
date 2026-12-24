@@ -41,7 +41,8 @@ Capture "installed-first-start"
 # What the browser does after the bank: opens the address.
 Start-Process "budgetapp://auth?code=test&state=nobody"
 Start-Sleep 5
-Expect (@(Get-Process Budget).Count -eq 1) "the bank's reply reaches the running copy"
+Get-ChildItem $data -Filter last-error.txt | Get-Content
+Expect (@(Get-Process Budget -ErrorAction SilentlyContinue).Count -eq 1) "the bank's reply reaches the running copy"
 
 # Installing again is how an update works; the app is open and keeps its data.
 Set-Content "$data\marker.txt" "still here"

@@ -47,6 +47,7 @@ internal static class Sample
         var joint = Account(bunq, "sample-b", "Groceries & fun", "NL02BUNQ0000008765", 61_240);
         store.SaveAccount(current);
         store.SaveAccount(joint);
+        foreach (var account in new[] { current, joint }) store.UpdateBalance(account.Id, account.Balance!.Value, DateTime.Now.AddMinutes(-12));
 
         var entries = new List<Transaction>();
         void Add(BankAccount account, DateTime date, long amount, string name, string? category, string? iban = null, string? note = null)

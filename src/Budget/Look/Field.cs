@@ -34,12 +34,12 @@ internal sealed class Field : Border
         _prompt = Ui.Label(prompt, size, Theme.InkMuted.Fade(.7), weight);
         if (family is not null) _prompt.FontFamily = family;
         _prompt.IsHitTestVisible = false;
-        // The text host insets what is typed by two units.
-        _prompt.Margin = new Thickness(2, 0, 0, 0);
+        // The text host insets what is typed by two units; this takes them back.
+        Box.Margin = new Thickness(-2, 0, 0, 0);
         Child = Ui.Fill(new Grid(), [_prompt, Box]);
         Background = Theme.Surface.Brush();
         CornerRadius = new CornerRadius(radius);
-        Padding = new Thickness(padX - 2, padY, padX, padY);
+        Padding = new Thickness(padX, padY, padX, padY);
         BorderThickness = new Thickness(1);
         Cursor = Cursors.IBeam;
         Box.Named(prompt);

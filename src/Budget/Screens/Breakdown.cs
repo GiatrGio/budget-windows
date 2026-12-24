@@ -173,10 +173,16 @@ internal static class SpendingCalendar
         var ink = isFuture ? Theme.InkMuted.Fade(.45) : spent > 0 ? Theme.Ink : Theme.InkMuted.Fade(.8);
         var amount = (total?.Spent ?? Money.Zero(currency)).Compact();
         var number = Ui.Label($"{date.Day}", 15, isFuture ? Theme.InkMuted.Fade(.6) : spent > 0 ? Theme.Ink.Fade(.75) : Theme.InkMuted, isToday ? FontWeights.Bold : FontWeights.Normal).Middle();
+        // Segoe's own line spacing is too roomy for a cell this small.
+        TextBlock Tight(TextBlock text, double height)
+        {
+            (text.LineHeight, text.LineStackingStrategy) = (height, LineStackingStrategy.BlockLineHeight);
+            return text;
+        }
         // The date keeps its size in every cell; only the amounts give way.
-        var content = Ui.Column(0, number,
-            received is { } income ? Ui.Shrinking(Ui.Figure("+" + income.Compact(), 9.5, Theme.Positive), HorizontalAlignment.Center) : null,
-            Ui.Shrinking(Ui.Figure(amount, received is null ? 14 : 9.5, ink, received is null ? FontWeights.Bold : FontWeights.SemiBold), HorizontalAlignment.Center));
+        var content = Ui.Column(0, Tight(number, 18),
+            received is { } income ? Ui.Shrinking(Tight(Ui.Figure("+" + income.Compact(), 9.5, Theme.Positive), 11.5), HorizontalAlignment.Center) : null,
+            Ui.Shrinking(Tight(Ui.Figure(amount, received is null ? 14 : 9.5, ink, received is null ? FontWeights.Bold : FontWeights.SemiBold), received is null ? 17.5 : 11.5), HorizontalAlignment.Center));
         var box = Ui.Box(content.Align(y: VerticalAlignment.Center), isFuture ? Theme.Surface : spent > 0 ? Theme.Violet.Fade(.10 + .34 * strength) : Theme.Sunken, 12, 2, 2, isFuture ? Theme.Line : null, 1.5);
 
         var day = date.WeekdayDayMonth();

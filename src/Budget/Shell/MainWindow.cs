@@ -38,7 +38,10 @@ internal sealed partial class MainWindow : Window
     public MainWindow()
     {
         Title = "Budget";
-        (Width, Height, MinWidth, MinHeight) = (1180, 780, 1000, 660);
+        // A small laptop, or a large text size, can leave less room than the app would like.
+        var room = SystemParameters.WorkArea;
+        (MinWidth, MinHeight) = (Math.Min(1000, room.Width), Math.Min(660, room.Height));
+        (Width, Height) = (Math.Min(1180, room.Width), Math.Min(780, room.Height));
         Background = Brushes.Transparent;
         FontFamily = Theme.Text;
         UseLayoutRounding = true;

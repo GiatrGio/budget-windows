@@ -37,11 +37,12 @@ internal sealed class App : Application
 
         if (!isTrial) LinkScheme.Register();
         var app = Create(data, new ProtectedSecrets(Path.Combine(data, "credentials.dat")), OpenInBrowser);
-        instance.Listen(message =>
+        // Messages arrive on a thread of their own.
+        instance.Listen(message => Window.Dispatcher.BeginInvoke(() =>
         {
             Window.BringForward();
             if (Uri.TryCreate(message, UriKind.Absolute, out var url)) Model.HandleAuthCallback(url);
-        });
+        }));
         Window.Show();
         return app.Run();
     }
