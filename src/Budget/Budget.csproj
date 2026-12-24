@@ -19,6 +19,9 @@
     <Resource Include="Assets/Budget.ico" />
   </ItemGroup>
   <ItemGroup>
+    <InternalsVisibleTo Include="Budget.Screens" />
+  </ItemGroup>
+  <ItemGroup>
     <Using Include="System.Net.Http" />
     <Using Include="Budget.Look.Page" Alias="Page" />
     <Using Include="System.Windows.Media.Color" Alias="Color" />

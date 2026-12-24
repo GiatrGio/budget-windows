@@ -38,6 +38,9 @@ internal sealed class Icon : FrameworkElement
         HorizontalAlignment = HorizontalAlignment.Center;
     }
 
+    /// <summary>Names asked for that there is no icon for. The screen test expects none.</summary>
+    internal static readonly HashSet<string> Missing = [];
+
     public static bool Exists(string symbol) => Paths.ContainsKey(symbol) || Drawn.ContainsKey(symbol);
 
     protected override void OnRender(DrawingContext context)
@@ -63,7 +66,8 @@ internal sealed class Icon : FrameworkElement
         else
         {
             // An icon from a newer database still shows as something.
-            (size, var path) = Paths.TryGetValue(symbol, out var found) ? found : Paths["tag.fill"];
+            if (!Paths.TryGetValue(symbol, out var found)) { Missing.Add(symbol); found = Paths["tag.fill"]; }
+            (size, var path) = found;
             shape = Geometry.Parse("F1 " + path).Clone();
         }
         shape.Transform = new ScaleTransform(1 / size, 1 / size);

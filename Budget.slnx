@@ -4,6 +4,7 @@
     <Project Path="src/Budget/Budget.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/Budget.Screens/Budget.Screens.csproj" />
     <Project Path="tests/Budget.Tests/Budget.Tests.csproj" />
   </Folder>
 </Solution>

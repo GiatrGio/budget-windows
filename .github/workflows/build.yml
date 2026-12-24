@@ -1,0 +1,60 @@
+name: Build
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-2025
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - name: Version
+        id: version
+        shell: bash
+        run: |
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then echo "number=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
+          else echo "number=$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' Directory.Build.props)" >> "$GITHUB_OUTPUT"; fi
+      - name: Checks
+        run: dotnet run --project tests/Budget.Tests
+      - name: Every screen
+        shell: pwsh
+        run: |
+          dotnet build tests/Budget.Screens
+          $failed = $false
+          foreach ($act in "first", "sample", "dark") {
+            dotnet run --no-build --project tests/Budget.Screens -- pictures $act
+            if ($LASTEXITCODE -ne 0) { $failed = $true }
+          }
+          if ($failed) { exit 1 }
+      - name: Installer
+        if: always()
+        shell: pwsh
+        run: |
+          choco install innosetup --no-progress -y | Out-Null
+          ./installer/build.ps1 -Version ${{ steps.version.outputs.number }}
+      - name: Install, start, update, uninstall
+        if: always()
+        shell: pwsh
+        run: ./installer/try.ps1 -Version ${{ steps.version.outputs.number }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pictures
+          path: pictures
+          retention-days: 14
+      - uses: actions/upload-artifact@v4
+        with:
+          name: installer
+          path: dist/Budget-Setup-*.exe
+          retention-days: 30

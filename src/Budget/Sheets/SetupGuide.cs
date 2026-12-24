@@ -245,7 +245,7 @@ internal sealed class SetupGuide : Sheet
         if (HasBank)
             return Ui.Column(20, Title("checkmark.seal.fill", Theme.Mint, "You are connected", $"{string.Join(", ", Model.Connections.Select(c => c.AspspName))} now {(Model.Connections.Count == 1 ? "feeds" : "feed")} into {Model.CurrentLedger?.Name ?? "your budget"}."),
                 Ui.Card(Ui.Column(16,
-                    Tip("arrow.triangle.2.circlepath", Theme.Cyan, "It keeps itself up to date", "Budget checks your bank when you open it, and again after two hours. Sync now is there for in between."),
+                    Tip("arrow.clockwise", Theme.Cyan, "It keeps itself up to date", "Budget checks your bank when you open it, and again after two hours. Sync now is there for in between."),
                     Tip("tag.fill", Theme.Violet, "File a few by hand", "Open Activity and give some transactions a category. Budget remembers each shop and files the next ones by itself."),
                     Tip("clock", Theme.Amber, "Banks ask again twice a year", "Most let you share for 180 days at a time. Banks shows how long is left; connect again when it runs out."))),
                 Ui.Quiet("Connect another bank", OpenBanks, symbol: "plus").Left());

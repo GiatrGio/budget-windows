@@ -50,8 +50,17 @@ internal static class Harness
 
     public static Task Section(string name, Action work) => Section(name, () => { work(); return Task.CompletedTask; });
 
-    private static async Task<int> Main()
+    private static async Task<int> Main(string[] arguments)
     {
+        // Fills a new database with made-up entries, for looking around in: Budget.exe --data <folder>
+        if (arguments is ["--sample", var folder])
+        {
+            var path = Path.Combine(Directory.CreateDirectory(folder).FullName, "budget.sqlite");
+            if (File.Exists(path)) { Console.WriteLine($"{path} is already there; choose an empty folder."); return 1; }
+            using var store = new LedgerStore(path);
+            Sample.Fill(store);
+            return 0;
+        }
         await LedgerChecks.Run();
         await MortgageChecks.Run();
         await BankChecks.Run();
@@ -90,14 +99,4 @@ internal static class Harness
 
     public static readonly CultureInfo Dutch = CultureInfo.GetCultureInfo("nl-NL");
     public static readonly CultureInfo English = CultureInfo.GetCultureInfo("en-GB");
-}
-
-internal sealed class MemorySecrets : ISecretStore
-{
-    private readonly Dictionary<Secret, string> _values = [];
-    public string? Get(Secret secret) => _values.GetValueOrDefault(secret);
-    public void Set(Secret secret, string? value)
-    {
-        if (string.IsNullOrEmpty(value)) _values.Remove(secret); else _values[secret] = value;
-    }
 }
