@@ -11,9 +11,30 @@ permissions:
   contents: read
 
 jobs:
-  windows:
+  screens:
+    # Its own machine for each, as they share a mouse and keyboard focus.
+    strategy:
+      fail-fast: false
+      matrix:
+        act: [first, sample, dark]
     runs-on: windows-2025
-    timeout-minutes: 30
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - run: dotnet run --project tests/Budget.Screens -- pictures ${{ matrix.act }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pictures-${{ matrix.act }}
+          path: pictures
+          retention-days: 14
+
+  installer:
+    runs-on: windows-2025
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
@@ -27,30 +48,18 @@ jobs:
           else echo "number=$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' Directory.Build.props)" >> "$GITHUB_OUTPUT"; fi
       - name: Checks
         run: dotnet run --project tests/Budget.Tests
-      - name: Every screen
-        shell: pwsh
-        run: |
-          dotnet build tests/Budget.Screens
-          $failed = $false
-          foreach ($act in "first", "sample", "dark") {
-            dotnet run --no-build --project tests/Budget.Screens -- pictures $act
-            if ($LASTEXITCODE -ne 0) { $failed = $true }
-          }
-          if ($failed) { exit 1 }
-      - name: Installer
-        if: always()
+      - name: Build the installer
         shell: pwsh
         run: |
           choco install innosetup --no-progress -y | Out-Null
           ./installer/build.ps1 -Version ${{ steps.version.outputs.number }}
       - name: Install, start, update, uninstall
-        if: always()
         shell: pwsh
         run: ./installer/try.ps1 -Version ${{ steps.version.outputs.number }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: pictures
+          name: pictures-installed
           path: pictures
           retention-days: 14
       - uses: actions/upload-artifact@v4

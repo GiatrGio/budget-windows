@@ -157,6 +157,7 @@ internal static class Program
         await Tab(Section.Overview, "By account");
         await Tab(Section.Budgets, "Income");
         await Tab(Section.Activity, "Needs a category");
+        await Model.SetFilter(new());
         Window.Show(Section.Activity);
         await Settle(300);
         await Dropped("More", "entry-menu");
